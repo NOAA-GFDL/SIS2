@@ -659,13 +659,8 @@ subroutine post_data_2d_low(diag, field, diag_cs, is_static, mask)
   if ((diag%conversion_factor /= 0.) .and. (diag%conversion_factor /= 1.)) then
     allocate( locfield( lbound(field,1):ubound(field,1), lbound(field,2):ubound(field,2) ) )
     do j=jsv,jev ; do i=isv,iev
-      if (field(i,j) == diag_cs%missing_value) then
-        locfield(i,j) = diag_cs%missing_value
-      else
-        locfield(i,j) = field(i,j) * diag%conversion_factor
-      endif
+      locfield(i,j) = field(i,j) * diag%conversion_factor
     enddo ; enddo
-    locfield(isv:iev,jsv:jev) = field(isv:iev,jsv:jev) * diag%conversion_factor
   else
     locfield => field
   endif
@@ -843,11 +838,7 @@ subroutine post_data_3d_low(diag, field, diag_cs, is_static, mask)
   if ((diag%conversion_factor /= 0.) .and. (diag%conversion_factor /= 1.)) then
     allocate( locfield( lbound(field,1):ubound(field,1), lbound(field,2):ubound(field,2), ks:ke ), source=0.0 )
     do k=ks,ke ; do j=jsv,jev ; do i=isv,iev
-      if (field(i,j,k) == diag_cs%missing_value) then
-        locfield(i,j,k) = diag_cs%missing_value
-      else
-        locfield(i,j,k) = field(i,j,k) * diag%conversion_factor
-      endif
+      locfield(i,j,k) = field(i,j,k) * diag%conversion_factor
     enddo ; enddo ; enddo
   else
     locfield => field
@@ -1767,7 +1758,7 @@ subroutine SIS_diag_mediator_init(G, IG, US, param_file, diag_cs, component, err
 
   call get_param(param_file, mdl, 'DIAG_MISVAL', diag_cs%missing_value, &
                  'Set the default missing value to use for diagnostics.', &
-                 units="various", default=1.e20)
+                 units="various", default=-1.e34)
   call get_param(param_file, mdl, 'DIAG_AS_CHKSUM', diag_cs%diag_as_chksum, &
                  'Instead of writing diagnostics to the diag manager, write '//&
                  'a text file containing the checksum (bitcount) of the array.',  &
@@ -1878,7 +1869,7 @@ subroutine SIS_diag_mediator_init(G, IG, US, param_file, diag_cs, component, err
     endif
   endif
 
-  call diag_masks_set(G, IG, -1.0e34, diag_cs)
+  call diag_masks_set(G, IG, diag_cs%missing_value, diag_cs)
 
 end subroutine SIS_diag_mediator_init
 
