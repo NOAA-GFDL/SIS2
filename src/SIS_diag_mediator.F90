@@ -105,6 +105,7 @@ type, public :: SIS_diag_ctrl
   logical :: diag_as_chksum  !< If true, log chksums in a text file instead of posting diagnostics
   logical :: show_call_tree  !< Display the call tree while running. Set by VERBOSITY level.
   logical :: index_space_axes !< If true, diagnostic horizontal coordinates axes are in index space.
+  logical :: use_mom_convention !< If true, diagnostic horizontal coordinate names match MOM6
 
   ! The following fields are used for the output of the data.
   ! These give the computational-domain sizes, and are relative to a start value
@@ -242,31 +243,61 @@ subroutine set_SIS_axes_info(G, IG, diag_cs, set_vertical, axes_set_name)
 
   ! Horizontal axes for the native grids, noting that SIS2 always uses symmetric memory.
   if (diag_cs%index_space_axes) then
-    id_xq = diag_axis_init('xB', IaxB(G%isgB:G%iegB), 'none', 'x', &
-        'Boundary point grid-space longitude', G%Domain, set_name=set_name, position=EAST)
-    id_yq = diag_axis_init('yB', JaxB(G%jsgB:G%jegB), 'none', 'y', &
-        'Boundary point grid-space latitude', G%Domain, set_name=set_name, position=NORTH)
-    id_xhe = diag_axis_init('xTe', IaxB(G%isg-1:G%ieg), 'none', 'x', &
-        'T-cell edge grid-space longitude', G%Domain, set_name=set_name, position=EAST)
-    id_yhe = diag_axis_init('yTe', JaxB(G%jsg-1:G%jeg), 'none', 'y', &
-        'T-cell edge grid-space latitude', G%Domain, set_name=set_name, position=NORTH)
-    id_xh = diag_axis_init('xT', iax(G%isg:G%ieg), 'none', 'x', &
-        'T point grid-space longitude', G%Domain, set_name=set_name, edges=id_xhe)
-    id_yh = diag_axis_init('yT', jax(G%jsg:G%jeg), 'none', 'y', &
-        'T point grid-space latitude', G%Domain, set_name=set_name, edges=id_yhe)
+    if (diag_cs%use_mom_convention) then
+      id_xq = diag_axis_init('Iq', IaxB(G%isgB:G%iegB), 'none', 'x', &
+          'Boundary point grid-space longitude', G%Domain, set_name=set_name, position=EAST)
+      id_yq = diag_axis_init('Jq', JaxB(G%jsgB:G%jegB), 'none', 'y', &
+          'Boundary point grid-space latitude', G%Domain, set_name=set_name, position=NORTH)
+      id_xhe = diag_axis_init('ihe', IaxB(G%isg-1:G%ieg), 'none', 'x', &
+          'T-cell edge grid-space longitude', G%Domain, set_name=set_name, position=EAST)
+      id_yhe = diag_axis_init('jhe', JaxB(G%jsg-1:G%jeg), 'none', 'y', &
+          'T-cell edge grid-space latitude', G%Domain, set_name=set_name, position=NORTH)
+      id_xh = diag_axis_init('ih', iax(G%isg:G%ieg), 'none', 'x', &
+          'T point grid-space longitude', G%Domain, set_name=set_name, edges=id_xhe)
+      id_yh = diag_axis_init('jh', jax(G%jsg:G%jeg), 'none', 'y', &
+          'T point grid-space latitude', G%Domain, set_name=set_name, edges=id_yhe)
+    else
+      id_xq = diag_axis_init('xB', IaxB(G%isgB:G%iegB), 'none', 'x', &
+          'Boundary point grid-space longitude', G%Domain, set_name=set_name, position=EAST)
+      id_yq = diag_axis_init('yB', JaxB(G%jsgB:G%jegB), 'none', 'y', &
+          'Boundary point grid-space latitude', G%Domain, set_name=set_name, position=NORTH)
+      id_xhe = diag_axis_init('xTe', IaxB(G%isg-1:G%ieg), 'none', 'x', &
+          'T-cell edge grid-space longitude', G%Domain, set_name=set_name, position=EAST)
+      id_yhe = diag_axis_init('yTe', JaxB(G%jsg-1:G%jeg), 'none', 'y', &
+          'T-cell edge grid-space latitude', G%Domain, set_name=set_name, position=NORTH)
+      id_xh = diag_axis_init('xT', iax(G%isg:G%ieg), 'none', 'x', &
+          'T point grid-space longitude', G%Domain, set_name=set_name, edges=id_xhe)
+      id_yh = diag_axis_init('yT', jax(G%jsg:G%jeg), 'none', 'y', &
+          'T point grid-space latitude', G%Domain, set_name=set_name, edges=id_yhe)
+    endif
   else
-    id_xq = diag_axis_init('xB', G%gridLonB(G%isgB:G%iegB), G%x_axis_units, 'x', &
-        'Boundary point nominal longitude', G%Domain, set_name=set_name, position=EAST)
-    id_yq = diag_axis_init('yB', G%gridLatB(G%jsgB:G%jegB), G%y_axis_units, 'y', &
-        'Boundary point nominal latitude', G%Domain, set_name=set_name, position=NORTH)
-    id_xhe = diag_axis_init('xTe', G%gridLonB(G%isg-1:G%ieg), G%x_axis_units, 'x', &
-        'T-cell edge nominal longitude', G%Domain, set_name=set_name, position=EAST)
-    id_yhe = diag_axis_init('yTe', G%gridLatB(G%jsg-1:G%jeg), G%y_axis_units, 'y', &
-        'T-cell edge nominal latitude', G%Domain, set_name=set_name, position=NORTH)
-    id_xh = diag_axis_init('xT', G%gridLonT(G%isg:G%ieg), G%x_axis_units, 'x', &
-        'T point nominal longitude', G%Domain, set_name=set_name, edges=id_xhe)
-    id_yh = diag_axis_init('yT', G%gridLatT(G%jsg:G%jeg), G%y_axis_units, 'y', &
-        'T point nominal latitude', G%Domain, set_name=set_name, edges=id_yhe)
+    if (diag_cs%use_mom_convention) then
+      id_xq = diag_axis_init('xq', IaxB(G%isgB:G%iegB), 'none', 'x', &
+          'Boundary point grid-space longitude', G%Domain, set_name=set_name, position=EAST)
+      id_yq = diag_axis_init('yq', JaxB(G%jsgB:G%jegB), 'none', 'y', &
+          'Boundary point grid-space latitude', G%Domain, set_name=set_name, position=NORTH)
+      id_xhe = diag_axis_init('xhe', IaxB(G%isg-1:G%ieg), 'none', 'x', &
+          'T-cell edge grid-space longitude', G%Domain, set_name=set_name, position=EAST)
+      id_yhe = diag_axis_init('yhe', JaxB(G%jsg-1:G%jeg), 'none', 'y', &
+          'T-cell edge grid-space latitude', G%Domain, set_name=set_name, position=NORTH)
+      id_xh = diag_axis_init('xh', iax(G%isg:G%ieg), 'none', 'x', &
+          'T point grid-space longitude', G%Domain, set_name=set_name, edges=id_xhe)
+      id_yh = diag_axis_init('yh', jax(G%jsg:G%jeg), 'none', 'y', &
+          'T point grid-space latitude', G%Domain, set_name=set_name, edges=id_yhe)
+    else
+      id_xq = diag_axis_init('xB', G%gridLonB(G%isgB:G%iegB), G%x_axis_units, 'x', &
+          'Boundary point nominal longitude', G%Domain, set_name=set_name, position=EAST)
+      id_yq = diag_axis_init('yB', G%gridLatB(G%jsgB:G%jegB), G%y_axis_units, 'y', &
+          'Boundary point nominal latitude', G%Domain, set_name=set_name, position=NORTH)
+      id_xhe = diag_axis_init('xTe', G%gridLonB(G%isg-1:G%ieg), G%x_axis_units, 'x', &
+          'T-cell edge nominal longitude', G%Domain, set_name=set_name, position=EAST)
+      id_yhe = diag_axis_init('yTe', G%gridLatB(G%jsg-1:G%jeg), G%y_axis_units, 'y', &
+          'T-cell edge nominal latitude', G%Domain, set_name=set_name, position=NORTH)
+      id_xh = diag_axis_init('xT', G%gridLonT(G%isg:G%ieg), G%x_axis_units, 'x', &
+          'T point nominal longitude', G%Domain, set_name=set_name, edges=id_xhe)
+      id_yh = diag_axis_init('yT', G%gridLatT(G%jsg:G%jeg), G%y_axis_units, 'y', &
+          'T point nominal latitude', G%Domain, set_name=set_name, edges=id_yhe)
+    endif
   endif
 
   if (set_vert) then
@@ -1764,6 +1795,11 @@ subroutine SIS_diag_mediator_init(G, IG, US, param_file, diag_cs, component, err
   call get_param(param_file, mdl, 'USE_INDEX_DIAGNOSTIC_AXES', diag_cs%index_space_axes, &
                  'If true, use a grid index coordinate convention for diagnostic axes. ',&
                  default=.false.)
+  call get_param(param_file, mdl, 'USE_MOM6_DIAG_AXES_NAMES', diag_cs%use_mom_convention , &
+                 'If true, use the grid coordinate naming convention from MOM6 diagnostic axes. '//&
+                 'For example "xq" instead of "xB". This applies to both index and non-index diagnostic axes.', &
+                 default=.false.)
+
 
   call get_param(param_file, mdl, 'DIAG_MISVAL', diag_cs%missing_value, &
                  'Set the default missing value to use for diagnostics.', &
